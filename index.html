@@ -545,7 +545,7 @@
       <div class="group">
         <label class="cell">
           <span class="cell-label">รหัสพนักงาน</span>
-          <input id="staffId" autocomplete="off" inputmode="text" enterkeyhint="next" placeholder="เช่น 10234">
+          <input id="staffId" autocomplete="off" inputmode="numeric" pattern="[0-9]*" enterkeyhint="next" placeholder="ตัวเลขเท่านั้น เช่น 1104777">
         </label>
         <label class="cell">
           <span class="cell-label">ชื่อ-นามสกุล</span>
@@ -582,7 +582,7 @@
 
       <div class="start-bar">
         <button class="btn-primary" id="startBtn" type="button">เริ่มสอบ</button>
-        <p class="version-tag" id="versionTag">เวอร์ชัน 4.7</p>
+        <p class="version-tag" id="versionTag">เวอร์ชัน 4.7.1</p>
       </div>
     </div>
   </section>
@@ -752,7 +752,7 @@
   const TIMEOUT = { start: 8000, chat: 12000, tts: 20000, evaluate: 30000 };
   const CHAT_HISTORY_LINES = 30;
   const DEBUG = new URLSearchParams(location.search).has("debug");
-  const APP_VERSION = "4.7";
+  const APP_VERSION = "4.7.1";
   const QS = new URLSearchParams(location.search);
   // Text + voice in one request (network only, never touches the mic).
   // Falls back to chat + tts automatically if the Worker is older. Off: ?combined=0
@@ -955,8 +955,17 @@
   }
 
   async function startSession() {
-    const id = el.staffId.value.trim();
+    // Staff ID must be digits: some staff typed their first name here, so their exams
+    // could not be matched to an area. Thai digits and spaces are normalised first.
+    const id = el.staffId.value.replace(/[๐-๙]/g, (d) => String("๐๑๒๓๔๕๖๗๘๙".indexOf(d))).replace(/\s+/g, "");
+    el.staffId.value = id;
     const name = el.staffName.value.trim();
+    if (id && !/^\d{4,10}$/.test(id)) {
+      el.staffId.focus();
+      el.notice.hidden = false;
+      el.notice.textContent = "รหัสพนักงานต้องเป็นตัวเลขเท่านั้น (เช่น 1104777) ให้กรอกชื่อ-นามสกุลในช่องถัดไป";
+      return;
+    }
     if (!id || !name || !examLevel) {
       if (!id || !name) (id ? el.staffName : el.staffId).focus();
       else {
